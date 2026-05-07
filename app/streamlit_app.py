@@ -43,22 +43,6 @@ from capital_rotation.engine import (  # noqa: E402
 )
 
 
-def _try_daily_auto_rerun() -> None:
-    """Rerun the script periodically so ``st.cache_data(ttl=…)`` can fetch fresh daily bars."""
-    frag = getattr(st, "fragment", None)
-    if frag is None:
-        return
-    try:
-
-        @frag(run_every=86400)
-        def _daily_rerun():
-            st.rerun()
-
-        _daily_rerun()
-    except (TypeError, ValueError):
-        st.sidebar.caption("Optional 24h auto-rerun needs a recent Streamlit build with ``fragment(run_every=…)``.")
-
-
 @st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner="Loading market data…")
 def _load_prices_cached(period: str, tickers_tuple: tuple[str, ...]):
     return fetch_close_matrix(tickers_tuple, period=period)
@@ -151,7 +135,7 @@ def main():
     lookback = st.sidebar.select_slider(
         "Momentum lookback (trading days)",
         options=list(LOOKBACK_OPTIONS),
-        value=63,
+        value=20,
         help="Shorter = more responsive; longer = more conservative (noise filter).",
     )
     st.sidebar.caption(
@@ -460,8 +444,6 @@ def main():
 
     ttl_td = timedelta(seconds=CACHE_TTL_SECONDS)
     st.caption(f"Daily bars (interval 1d). Cache TTL: {ttl_td}.")
-
-    _try_daily_auto_rerun()
 
 
 if __name__ == "__main__":
