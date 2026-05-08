@@ -43,7 +43,7 @@ def gss_dataframe(returns: pd.DataFrame) -> pd.DataFrame:
     if n < 2:
         raise ValueError("Need at least 2 tickers for GSS")
     # (T, N, 1) > (T, 1, N) -> (T, N, N); diagonal compares equal -> False
-    cmp_ = r[:, :, np.newaxis] > r[:, np.newaxis, :]
+    cmp_ = r[:, :, np.newaxis] >= r[:, np.newaxis, :]
     wins = cmp_.sum(axis=-1)
     gss = wins.astype(float) / float(n - 1) * 100.0
     return pd.DataFrame(gss, index=returns.index, columns=returns.columns)
