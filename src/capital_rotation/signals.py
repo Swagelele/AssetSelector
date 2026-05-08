@@ -7,7 +7,7 @@ from capital_rotation.config import SIGNAL_STRENGTHEN_THRESHOLD, SIGNAL_WEAKEN_T
 
 def classify_delta(delta: float) -> str:
     if delta > SIGNAL_STRENGTHEN_THRESHOLD:
-        return "STRENGTHENING"
-    if delta < SIGNAL_WEAKEN_THRESHOLD:
         return "WEAKENING"
+    if delta < SIGNAL_WEAKEN_THRESHOLD:
+        return "STRENGTHENING"
     return "STABLE"

@@ -66,5 +66,5 @@ def breadth_stats(per_asset_returns: pd.Series) -> dict[str, Any]:
         "negative": neg,
         "flat": flat,
         "total": n,
-        "breadth_pct": float(pos / n),
+        "breadth_pct": float(neg / n),
     }

@@ -57,7 +57,7 @@ def ticker_label(symbol: str) -> str:
 LOOKBACK_OPTIONS: tuple[int, ...] = (1, *range(5, 75, 5))
 
 # Monthly delta: GSS today minus GSS this many trading days ago (fixed vs lookback X)
-DELTA_LAG_TRADING_DAYS: int = 21
+DELTA_LAG_TRADING_DAYS: int = 1
 
 # Signal thresholds on delta (percentage points of GSS)
 SIGNAL_STRENGTHEN_THRESHOLD: float = 5.0

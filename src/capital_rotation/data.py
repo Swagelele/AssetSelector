@@ -63,5 +63,5 @@ def fetch_close_matrix(
     out = out.reindex(columns=ordered)
     if out.shape[1] < 2:
         raise RuntimeError("Fewer than 2 valid ticker columns after download; check symbols.")
-    out = out.dropna(how="any")
+    out = out.dropna(how="all")
     return out.astype(float)
