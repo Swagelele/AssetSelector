@@ -74,3 +74,76 @@ def test_x_day_returns_drops_incomplete_rows():
     close.index = pd.date_range("2024-01-01", periods=4, freq="D")
     r = x_day_total_returns(close, lookback=1)
     assert len(r) == len(close) - 1
+
+
+# ---------------------------------------------------------------------------
+# Tests for the >= change in gss_dataframe (PR: strict > replaced with >=)
+# ---------------------------------------------------------------------------
+
+def test_gss_dataframe_tie_both_assets_count_win():
+    """With >=, two tied assets each count the tie as a win for both."""
+    dates = pd.date_range("2024-01-01", periods=1, freq="B")
+    # A and B have identical returns; with >= both beat each other + themselves
+    ret = pd.DataFrame({"A": [0.05], "B": [0.05]}, index=dates)
+    gss = gss_dataframe(ret)
+    # n=2: wins for each = 2 (self + tie with other), gss = 2/1 * 100 = 200
+    assert np.isclose(float(gss.iloc[0]["A"]), 200.0)
+    assert np.isclose(float(gss.iloc[0]["B"]), 200.0)
+
+
+def test_gss_dataframe_clear_ranking_with_gte():
+    """Three assets with distinct returns: verify GSS values under >= semantics."""
+    dates = pd.date_range("2024-01-01", periods=1, freq="B")
+    # A > B > C
+    ret = pd.DataFrame({"A": [0.10], "B": [0.05], "C": [-0.02]}, index=dates)
+    gss = gss_dataframe(ret)
+    # n=3, divisor=2
+    # A: A>=A,B,C → 3 wins → 3/2*100=150
+    # B: B>=B,C → 2 wins → 2/2*100=100
+    # C: C>=C → 1 win → 1/2*100=50
+    assert np.isclose(float(gss.iloc[0]["A"]), 150.0)
+    assert np.isclose(float(gss.iloc[0]["B"]), 100.0)
+    assert np.isclose(float(gss.iloc[0]["C"]), 50.0)
+
+
+def test_gss_dataframe_partial_tie_gte():
+    """Two top assets tied, one lagging: both tied assets share equal GSS."""
+    dates = pd.date_range("2024-01-01", periods=1, freq="B")
+    # A == B > C
+    ret = pd.DataFrame({"A": [0.08], "B": [0.08], "C": [-0.01]}, index=dates)
+    gss = gss_dataframe(ret)
+    # A: A>=A,B,C → 3 wins → 150
+    # B: B>=A,B,C → 3 wins → 150
+    # C: C>=C → 1 win → 50
+    assert np.isclose(float(gss.iloc[0]["A"]), 150.0)
+    assert np.isclose(float(gss.iloc[0]["B"]), 150.0)
+    assert np.isclose(float(gss.iloc[0]["C"]), 50.0)
+
+
+def test_gss_dataframe_all_same_returns_equal_gss():
+    """All assets with identical returns should have equal GSS (each beats all including self)."""
+    dates = pd.date_range("2024-01-01", periods=1, freq="B")
+    ret = pd.DataFrame({"A": [0.03], "B": [0.03], "C": [0.03], "D": [0.03]}, index=dates)
+    gss = gss_dataframe(ret)
+    # n=4: each asset >=  all 4, so wins=4, gss=4/3*100
+    expected = 4 / 3 * 100.0
+    assert np.allclose(gss.iloc[0].values, expected)
+
+
+def test_gss_dataframe_self_comparison_always_true():
+    """Under >=, every asset beats itself, so min GSS > 0 even for the worst asset."""
+    dates = pd.date_range("2024-01-01", periods=1, freq="B")
+    ret = pd.DataFrame({"A": [0.10], "B": [0.05], "C": [0.01]}, index=dates)
+    gss = gss_dataframe(ret)
+    # C is the worst but still counts self-win: 1/2*100 = 50
+    assert float(gss.iloc[0]["C"]) > 0.0
+
+
+def test_gss_dataframe_bottom_asset_gss_equals_100_over_n_minus_1():
+    """Worst asset in a strict ranking wins only vs itself: GSS = 1/(n-1)*100."""
+    dates = pd.date_range("2024-01-01", periods=1, freq="B")
+    ret = pd.DataFrame({"A": [0.15], "B": [0.10], "C": [0.05], "D": [-0.02]}, index=dates)
+    gss = gss_dataframe(ret)
+    n = 4
+    expected_min = 1.0 / (n - 1) * 100.0
+    assert np.isclose(float(gss.iloc[0]["D"]), expected_min)
