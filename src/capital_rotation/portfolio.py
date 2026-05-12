@@ -8,8 +8,19 @@ import pandas as pd
 
 def annualized_volatility(close: pd.DataFrame, window: int = 63) -> pd.Series:
     """
-    Trailing annualized volatility (standard deviation of daily log-returns * sqrt(252)).
-    Uses the last ``window`` trading days.
+    Compute trailing annualized volatility per asset using the last `window` trading days.
+    
+    Volatility is calculated as the standard deviation of daily log returns multiplied by sqrt(252). The function uses the final `window` rows of `close` to compute returns.
+    
+    Parameters:
+        close (pd.DataFrame): Price series with dates as rows and asset tickers as columns.
+        window (int): Number of most-recent trading days to use.
+    
+    Returns:
+        pd.Series: Annualized volatilities indexed by the input DataFrame's columns.
+    
+    Raises:
+        ValueError: If `close` contains fewer than `window` rows.
     """
     if len(close) < window:
         raise ValueError(f"Need at least {window} rows, got {len(close)}")
@@ -21,8 +32,16 @@ def annualized_volatility(close: pd.DataFrame, window: int = 63) -> pd.Series:
 
 def inverse_volatility_weights(vol: pd.Series) -> pd.Series:
     """
-    Inverse-volatility weighting: assets with lower vol get higher allocation.
-    Returns weights summing to 1.0.
+    Compute inverse-volatility portfolio weights, giving larger allocations to lower-volatility assets.
+    
+    Parameters:
+        vol (pd.Series): Per-asset volatilities indexed by asset ticker or identifier.
+    
+    Returns:
+        pd.Series: Normalized weights that sum to 1.0, indexed like `vol`.
+    
+    Raises:
+        ValueError: If any volatility value is less than or equal to zero.
     """
     if (vol <= 0).any():
         raise ValueError("All volatilities must be positive")
@@ -39,24 +58,17 @@ def gss_tilt_weights(
     max_single_weight: float = 0.35,
 ) -> pd.Series:
     """
-    Blend GSS momentum score with inverse-volatility for suggested portfolio weights.
-
-    Parameters
-    ----------
-    gss_scores : pd.Series
-        Latest GSS values (0–100) per ticker.
-    vol : pd.Series
-        Annualized volatility per ticker.
-    momentum_factor : float
-        Weight given to the GSS-based component (default 0.6).
-    vol_factor : float
-        Weight given to the inverse-volatility component (default 0.4).
-    max_single_weight : float
-        Hard cap on any single asset weight (default 0.35 = 35%).
-
-    Returns
-    -------
-    pd.Series with suggested weights summing to 1.0, indexed by ticker.
+    Blend GSS momentum and inverse-volatility into normalized portfolio weights with an iterative per-asset cap.
+    
+    Parameters:
+        gss_scores (pd.Series): Latest GSS values (0–100) indexed by ticker.
+        vol (pd.Series): Annualized volatility per ticker; values must be positive.
+        momentum_factor (float): Fraction assigned to the normalized GSS component.
+        vol_factor (float): Fraction assigned to the inverse-volatility component.
+        max_single_weight (float): Maximum allowed weight per asset (0–1).
+    
+    Returns:
+        pd.Series: Weights indexed by ticker that sum to 1.0. Each value is capped at `max_single_weight` and any excess is redistributed among uncapped assets.
     """
     # Normalize GSS to [0, 1] range and use as weight basis
     gss_norm = gss_scores / gss_scores.sum()
@@ -74,7 +86,18 @@ def gss_tilt_weights(
 
 
 def _apply_cap(weights: pd.Series, cap: float) -> pd.Series:
-    """Cap individual weights and redistribute excess to uncapped assets."""
+    """
+    Cap per-asset weights and redistribute any excess across remaining assets.
+    
+    Caps any weight above `cap`, then redistributes the total excess proportionally across assets that are below the cap. The process repeats until no weights exceed `cap` or no uncapped assets remain. The returned series is normalized to sum to 1.
+    
+    Parameters:
+        weights (pd.Series): Per-asset weights indexed by asset/ticker.
+        cap (float): Maximum allowed weight for any single asset (0 < cap <= 1).
+    
+    Returns:
+        pd.Series: Adjusted weights (same index as `weights`) that respect the per-asset cap and sum to 1.
+    """
     capped = weights.copy()
     for _ in range(10):  # iterative capping
         excess_mask = capped > cap
@@ -101,12 +124,25 @@ def suggest_portfolio(
     vol_window: int = 63,
 ) -> pd.DataFrame:
     """
-    Generate suggested portfolio weights for top assets by GSS.
-
-    Filters to assets with GSS >= min_gss, takes top_n, and computes
-    blended weights using GSS tilt + inverse-vol.
-
-    Returns DataFrame with columns: Ticker, GSS, Volatility, Weight_pct
+    Build a suggested portfolio of top GSS assets and their capped, blended weights.
+    
+    Filters the latest GSS values to tickers with GSS >= min_gss, selects up to top_n highest-GSS tickers, computes trailing annualized volatility for those tickers using vol_window, blends GSS-based tilt with inverse-volatility weighting according to momentum_factor and vol_factor, applies a per-asset cap, and returns the results.
+    
+    Parameters:
+        close (pd.DataFrame): Historical close prices indexed by date with tickers as columns.
+        gss (pd.DataFrame): GSS score history indexed by date with tickers as columns.
+        top_n (int): Maximum number of tickers to include (default 8).
+        min_gss (float): Minimum latest GSS required for a ticker to be eligible (default 30.0).
+        momentum_factor (float): Weight given to the normalized GSS component in the blend (default 0.6).
+        vol_factor (float): Weight given to the inverse-volatility component in the blend (default 0.4).
+        vol_window (int): Number of most recent rows from `close` used to compute annualized volatility (default 63).
+    
+    Returns:
+        pd.DataFrame: Rows for selected tickers with columns:
+            - "Ticker": ticker symbol,
+            - "GSS": latest GSS value,
+            - "Volatility": trailing annualized volatility,
+            - "Weight_pct": final portfolio weight as percentage (rounded to 2 decimals).
     """
     latest_gss = gss.iloc[-1]
 

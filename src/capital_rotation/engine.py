@@ -33,8 +33,18 @@ def compute_returns_and_gss(
 
 def gss_dataframe(returns: pd.DataFrame) -> pd.DataFrame:
     """
-    Global Strength Score per date and ticker: wins / (N-1) * 100,
-    where wins count other tickers with strictly lower X-day return.
+    Compute a Global Strength Score (GSS) percentage for each date and ticker from X-day returns.
+    
+    For each date and ticker, counts how many tickers (including the ticker itself) have a return less than or equal to that ticker's return, divides that count by (N - 1), and scales to percent: wins / (N - 1) * 100. Equal returns are counted as wins. Empty input yields an empty DataFrame with the same index and columns.
+    
+    Parameters:
+        returns (pd.DataFrame): X-day total returns indexed by date with tickers as columns.
+    
+    Returns:
+        pd.DataFrame: GSS percentages with the same index and columns as `returns`.
+    
+    Raises:
+        ValueError: If `returns` contains fewer than 2 tickers.
     """
     r = returns.to_numpy(dtype=float)
     if r.size == 0:

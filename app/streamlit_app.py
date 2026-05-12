@@ -122,6 +122,22 @@ def _universe_widget_suffix(tickers: tuple[str, ...]) -> str:
 
 
 def main():
+    """
+    Render the Monthly Capital Rotation Streamlit dashboard and manage its interactive controls and visualizations.
+    
+    This function configures the page and sidebar, loads cached price data, computes returns and Global Strength Score (GSS), and presents multiple interactive sections including:
+    - Absolute performance and an equal-weight basket view with optional constituent lines.
+    - A leaderboard "tape" showing GSS tiles and monthly deltas.
+    - Pairwise "Focus vs universe" peer comparisons with a spread bar chart.
+    - GSS time-series plots over a recent window.
+    - Relative-strength (A vs B) ratio plots over selectable windows.
+    - Suggested portfolio weights based on a GSS/volatility blend with sliders for max positions and volatility window.
+    
+    Side effects:
+    - Renders Streamlit UI components and Plotly charts.
+    - May clear the cached price loader and trigger a rerun when the user presses the refresh button.
+    - May call Streamlit control-flow helpers (e.g., st.stop) to halt rendering on error.
+    """
     st.set_page_config(page_title="Monthly Capital Rotation", layout="wide")
     st.title("Monthly Capital Rotation Dashboard")
     st.caption(
