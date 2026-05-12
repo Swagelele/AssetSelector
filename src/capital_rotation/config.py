@@ -64,7 +64,7 @@ SIGNAL_STRENGTHEN_THRESHOLD: float = 5.0
 SIGNAL_WEAKEN_THRESHOLD: float = -5.0
 
 # Plot: last N trading days of GSS history for top tickers (~6 months)
-CHART_TRADING_DAYS: int = 126
+CHART_TRADING_DAYS: int = 21
 
 # yfinance history window (must cover absolute-horizon presets up to 5Y + GSS lookbacks)
 DEFAULT_DOWNLOAD_PERIOD: str = "5y"

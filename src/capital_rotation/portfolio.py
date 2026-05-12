@@ -16,7 +16,7 @@ def annualized_volatility(close: pd.DataFrame, window: int = 63) -> pd.Series:
     tail = close.tail(window)
     log_ret = np.log(tail / tail.shift(1)).dropna()
     daily_vol = log_ret.std()
-    return daily_vol * np.sqrt(252)
+    return daily_vol * np.sqrt(52)
 
 
 def inverse_volatility_weights(vol: pd.Series) -> pd.Series:

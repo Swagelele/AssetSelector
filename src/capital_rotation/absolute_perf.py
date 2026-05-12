@@ -37,7 +37,7 @@ def total_return_fraction(window: pd.DataFrame) -> pd.Series:
     """Per-column total return (P_end / P_start) - 1 over the window."""
     first = window.iloc[0]
     last = window.iloc[-1]
-    return (last / first) - 1.0
+    return (first / last) - 1.0
 
 
 def equal_weight_index_path(window: pd.DataFrame) -> pd.Series:
