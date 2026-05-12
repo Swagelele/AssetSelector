@@ -9,21 +9,21 @@
 TICKERS: tuple[str, ...] = (
     "SPY",
     "QQQ",
-    # "IWM",
+    "IWM",
     "VEU",
-    # "EEM",
+    "EEM",
     "GLD",
     "SLV",
     "USO",
     "CPER",
-    # "BTC-USD",
-    # "ETH-USD",
-    # "SOL-USD",
-    # "TLT",
-    # "UUP",
-    # "BIL",
-    # "EURUSD=X",
-    # "USDPLN=X",
+    "BTC-USD",
+    "ETH-USD",
+    "SOL-USD",
+    "TLT",
+    "UUP",
+    "BIL",
+    "EURUSD=X",
+    "USDPLN=X",
 )
 
 # Display names for UI (include every symbol you might uncomment above)
@@ -54,7 +54,7 @@ def ticker_label(symbol: str) -> str:
 
 
 # Sidebar / noise-filter lookback (trading days) for X-day total return
-LOOKBACK_OPTIONS: tuple[int, ...] = (21, 63, 126)
+LOOKBACK_OPTIONS: tuple[int, ...] = (1, *range(5, 75, 5))
 
 # Monthly delta: GSS today minus GSS this many trading days ago (fixed vs lookback X)
 DELTA_LAG_TRADING_DAYS: int = 21
@@ -64,7 +64,7 @@ SIGNAL_STRENGTHEN_THRESHOLD: float = 5.0
 SIGNAL_WEAKEN_THRESHOLD: float = -5.0
 
 # Plot: last N trading days of GSS history for top tickers (~6 months)
-CHART_TRADING_DAYS: int = 126
+CHART_TRADING_DAYS: int = 21
 
 # yfinance history window (must cover absolute-horizon presets up to 5Y + GSS lookbacks)
 DEFAULT_DOWNLOAD_PERIOD: str = "5y"

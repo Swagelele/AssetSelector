@@ -43,7 +43,7 @@ def gss_dataframe(returns: pd.DataFrame) -> pd.DataFrame:
     if n < 2:
         raise ValueError("Need at least 2 tickers for GSS")
     # (T, N, 1) > (T, 1, N) -> (T, N, N); diagonal compares equal -> False
-    cmp_ = r[:, :, np.newaxis] > r[:, np.newaxis, :]
+    cmp_ = r[:, :, np.newaxis] >= r[:, np.newaxis, :]
     wins = cmp_.sum(axis=-1)
     gss = wins.astype(float) / float(n - 1) * 100.0
     return pd.DataFrame(gss, index=returns.index, columns=returns.columns)
@@ -73,7 +73,7 @@ def leaderboard_from_gss(
             }
         )
     leaderboard = pd.DataFrame(rows)
-    leaderboard = leaderboard.sort_values("Current GSS", ascending=False, ignore_index=True)
+    leaderboard = leaderboard.sort_values("Current GSS", ascending=True, ignore_index=True)
     leaderboard.insert(0, "Rank", range(1, len(leaderboard) + 1))
     return leaderboard
 
@@ -171,7 +171,7 @@ def relative_strength_ratio(close: pd.DataFrame, asset_a: str, asset_b: str) -> 
         raise ValueError("Zero base price; cannot compute ratio.")
     ra = aligned[asset_a] / a0
     rb = aligned[asset_b] / b0
-    return (ra / rb).rename("relative_strength")
+    return (rb / ra).rename("relative_strength")
 
 
 def gss_for_single_row(returns_row: np.ndarray) -> np.ndarray:

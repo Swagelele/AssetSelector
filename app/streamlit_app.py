@@ -41,22 +41,7 @@ from capital_rotation.engine import (  # noqa: E402
     pairwise_breakdown_latest,
     relative_strength_ratio,
 )
-
-
-def _try_daily_auto_rerun() -> None:
-    """Rerun the script periodically so ``st.cache_data(ttl=…)`` can fetch fresh daily bars."""
-    frag = getattr(st, "fragment", None)
-    if frag is None:
-        return
-    try:
-
-        @frag(run_every=86400)
-        def _daily_rerun():
-            st.rerun()
-
-        _daily_rerun()
-    except (TypeError, ValueError):
-        st.sidebar.caption("Optional 24h auto-rerun needs a recent Streamlit build with ``fragment(run_every=…)``.")
+from capital_rotation.portfolio import suggest_portfolio  # noqa: E402
 
 
 @st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner="Loading market data…")
@@ -151,7 +136,7 @@ def main():
     lookback = st.sidebar.select_slider(
         "Momentum lookback (trading days)",
         options=list(LOOKBACK_OPTIONS),
-        value=63,
+        value=20,
         help="Shorter = more responsive; longer = more conservative (noise filter).",
     )
     st.sidebar.caption(
@@ -458,10 +443,53 @@ def main():
             st.plotly_chart(fig_rs, use_container_width=True)
 
 
+    st.subheader("Suggested portfolio weights")
+    st.caption(
+        "Blended allocation using GSS momentum tilt (60%) and inverse-volatility (40%). "
+        "Only assets with GSS ≥ 30 are eligible. Capped at 35% per position."
+    )
+    col_top, col_vol = st.columns(2)
+    with col_top:
+        pw_top_n = st.slider("Max positions", min_value=3, max_value=len(TICKERS), value=8, key=f"pw_top_{_wk}")
+    with col_vol:
+        pw_vol_window = st.slider("Volatility window (days)", min_value=21, max_value=126, value=63, key=f"pw_vol_{_wk}")
+
+    try:
+        portfolio_df = suggest_portfolio(
+            prices, gss, top_n=pw_top_n, vol_window=pw_vol_window
+        )
+    except (ValueError, KeyError) as pw_err:
+        st.warning(str(pw_err))
+    else:
+        if portfolio_df.empty:
+            st.info("No assets meet the minimum GSS threshold (30).")
+        else:
+            portfolio_df.insert(1, "Name", portfolio_df["Ticker"].map(ticker_label))
+            st.dataframe(
+                portfolio_df,
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "GSS": st.column_config.NumberColumn(format="%.1f"),
+                    "Volatility": st.column_config.NumberColumn(format="%.2f"),
+                    "Weight_pct": st.column_config.NumberColumn("Weight %", format="%.2f"),
+                },
+            )
+            fig_pie = go.Figure(go.Pie(
+                labels=portfolio_df["Ticker"],
+                values=portfolio_df["Weight_pct"],
+                textinfo="label+percent",
+                hole=0.35,
+            ))
+            fig_pie.update_layout(
+                title="Suggested allocation",
+                height=400,
+                margin=dict(l=20, r=20, t=50, b=20),
+            )
+            st.plotly_chart(fig_pie, use_container_width=True)
+
     ttl_td = timedelta(seconds=CACHE_TTL_SECONDS)
     st.caption(f"Daily bars (interval 1d). Cache TTL: {ttl_td}.")
-
-    _try_daily_auto_rerun()
 
 
 if __name__ == "__main__":
